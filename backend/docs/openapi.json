@@ -1,0 +1,1810 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AML Graph Backend",
+    "description": "\nAPI de détection de blanchiment d'argent par analyse de graphe\n(comptes = sommets, transactions = arêtes).\n\nGuide d'utilisation pour le frontend : voir `docs/API.md`.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "système"
+        ],
+        "summary": "État du backend et de la base",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": [
+          "système"
+        ],
+        "summary": "Chiffres clés du graphe chargé",
+        "operationId": "stats_api_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/synthetic": {
+      "post": {
+        "tags": [
+          "données"
+        ],
+        "summary": "Charger le jeu de démonstration synthétique",
+        "operationId": "load_synthetic_api_data_synthetic_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SyntheticRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/load": {
+      "post": {
+        "tags": [
+          "données"
+        ],
+        "summary": "Charger un CSV présent dans le dossier de données du serveur",
+        "operationId": "load_file_api_data_load_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/upload": {
+      "post": {
+        "tags": [
+          "données"
+        ],
+        "summary": "Envoyer un CSV (petits fichiers)",
+        "operationId": "upload_api_data_upload_post",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "paysim",
+                "generic"
+              ],
+              "type": "string",
+              "default": "generic",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "reset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Reset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_data_upload_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data/refresh": {
+      "post": {
+        "tags": [
+          "données"
+        ],
+        "summary": "Invalider le cache d'analyse (base modifiée hors de l'API)",
+        "operationId": "refresh_api_data_refresh_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/accounts/{account_id}": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Détail d'un compte (risque + contreparties)",
+        "operationId": "get_account_api_accounts__account_id__get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{account_id}/block": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Bloquer un compte (persistant)",
+        "operationId": "block_api_accounts__account_id__block_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{account_id}/unblock": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Débloquer un compte",
+        "operationId": "unblock_api_accounts__account_id__unblock_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analysis/hubs": {
+      "get": {
+        "tags": [
+          "analyse"
+        ],
+        "summary": "Comptes les plus connectés (hubs)",
+        "operationId": "hubs_api_analysis_hubs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "min_degree",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Nb minimum de contreparties distinctes (entrantes + sortantes)",
+              "default": 2,
+              "title": "Min Degree"
+            },
+            "description": "Nb minimum de contreparties distinctes (entrantes + sortantes)"
+          },
+          {
+            "name": "include_blocked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Blocked"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HubOut"
+                  },
+                  "title": "Response Hubs Api Analysis Hubs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analysis/cycles": {
+      "get": {
+        "tags": [
+          "analyse"
+        ],
+        "summary": "Circuits de transactions (A→B→C→A)",
+        "operationId": "cycles_api_analysis_cycles_get",
+        "parameters": [
+          {
+            "name": "min_len",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 8,
+              "minimum": 2,
+              "description": "Longueur minimale du circuit",
+              "default": 3,
+              "title": "Min Len"
+            },
+            "description": "Longueur minimale du circuit"
+          },
+          {
+            "name": "max_len",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 8,
+              "minimum": 2,
+              "description": "Longueur maximale du circuit",
+              "default": 6,
+              "title": "Max Len"
+            },
+            "description": "Longueur maximale du circuit"
+          },
+          {
+            "name": "min_amount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Ignorer les liens dont le montant cumulé est inférieur",
+              "default": 0,
+              "title": "Min Amount"
+            },
+            "description": "Ignorer les liens dont le montant cumulé est inférieur"
+          },
+          {
+            "name": "min_uniformity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1,
+              "minimum": 0,
+              "description": "0.8 = ne garder que les circuits où l'argent tourne à l'identique",
+              "default": 0,
+              "title": "Min Uniformity"
+            },
+            "description": "0.8 = ne garder que les circuits où l'argent tourne à l'identique"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyclesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analysis/risk": {
+      "get": {
+        "tags": [
+          "analyse"
+        ],
+        "summary": "Comptes classés par score de risque",
+        "operationId": "risk_ranking_api_analysis_risk_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrer sur un niveau de risque",
+              "title": "Level"
+            },
+            "description": "Filtrer sur un niveau de risque"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskOut"
+                  },
+                  "title": "Response Risk Ranking Api Analysis Risk Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graph": {
+      "get": {
+        "tags": [
+          "analyse"
+        ],
+        "summary": "Sous-graphe à afficher (nœuds + arêtes)",
+        "operationId": "graph_api_graph_get",
+        "parameters": [
+          {
+            "name": "center",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Compte central ; sinon les comptes les plus à risque",
+              "title": "Center"
+            },
+            "description": "Compte central ; sinon les comptes les plus à risque"
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "description": "Rayon en sauts autour de `center`",
+              "default": 2,
+              "title": "Radius"
+            },
+            "description": "Rayon en sauts autour de `center`"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "description": "Nombre maximum de nœuds renvoyés",
+              "default": 200,
+              "title": "Limit"
+            },
+            "description": "Nombre maximum de nœuds renvoyés"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulation/block": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Simuler le blocage de comptes",
+        "operationId": "block_api_simulation_block_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulation/dismantle": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Démantèlement glouton du réseau (k comptes)",
+        "operationId": "dismantle_api_simulation_dismantle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismantleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DismantleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountDetail": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          },
+          "known_fraud": {
+            "type": "boolean",
+            "title": "Known Fraud"
+          },
+          "in_degree": {
+            "type": "integer",
+            "title": "In Degree"
+          },
+          "out_degree": {
+            "type": "integer",
+            "title": "Out Degree"
+          },
+          "in_amount": {
+            "type": "number",
+            "title": "In Amount"
+          },
+          "out_amount": {
+            "type": "number",
+            "title": "Out Amount"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null si le compte est bloqué"
+          },
+          "counterparties": {
+            "items": {
+              "$ref": "#/components/schemas/Counterparty"
+            },
+            "type": "array",
+            "title": "Counterparties",
+            "description": "20 principales contreparties par montant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "blocked",
+          "known_fraud",
+          "in_degree",
+          "out_degree",
+          "in_amount",
+          "out_amount",
+          "risk",
+          "counterparties"
+        ],
+        "title": "AccountDetail"
+      },
+      "BlockRequest": {
+        "properties": {
+          "account_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Account Ids",
+            "description": "Comptes à bloquer (simulation)"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "component",
+              "ego",
+              "fraud"
+            ],
+            "title": "Scope",
+            "description": "Réseau étudié : component | ego | fraud",
+            "default": "component"
+          },
+          "radius": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Radius",
+            "description": "Rayon en sauts (scope=ego uniquement)",
+            "default": 2
+          },
+          "max_cycle_len": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 3.0,
+            "title": "Max Cycle Len",
+            "default": 6
+          },
+          "collapse_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Collapse Threshold",
+            "description": "Réduction de la plus grande composante à partir de laquelle on parle d'effondrement",
+            "default": 0.5
+          },
+          "persist": {
+            "type": "boolean",
+            "title": "Persist",
+            "description": "true = bloquer réellement les comptes en base après la simulation",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_ids"
+        ],
+        "title": "BlockRequest"
+      },
+      "BlockResponse": {
+        "properties": {
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "targets_in_network": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Targets In Network"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "component",
+              "ego",
+              "fraud"
+            ],
+            "title": "Scope"
+          },
+          "before": {
+            "$ref": "#/components/schemas/NetworkMetrics"
+          },
+          "after": {
+            "$ref": "#/components/schemas/NetworkMetrics"
+          },
+          "reductions": {
+            "$ref": "#/components/schemas/Reductions"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "collapsed",
+              "partial",
+              "resilient"
+            ],
+            "title": "Verdict"
+          },
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed"
+          },
+          "top_components_after": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Top Components After",
+            "description": "Tailles des 5 plus grandes composantes restantes"
+          },
+          "persisted": {
+            "type": "boolean",
+            "title": "Persisted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "targets",
+          "targets_in_network",
+          "scope",
+          "before",
+          "after",
+          "reductions",
+          "verdict",
+          "collapsed",
+          "top_components_after",
+          "persisted"
+        ],
+        "title": "BlockResponse"
+      },
+      "BlockResult": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "blocked"
+        ],
+        "title": "BlockResult"
+      },
+      "Body_upload_api_data_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_data_upload_post"
+      },
+      "Counterparty": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "description": "in = il reçoit de ce compte, out = il envoie à ce compte"
+          },
+          "tx_count": {
+            "type": "integer",
+            "title": "Tx Count"
+          },
+          "total_amount": {
+            "type": "number",
+            "title": "Total Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "direction",
+          "tx_count",
+          "total_amount"
+        ],
+        "title": "Counterparty"
+      },
+      "CycleOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "Comptes du circuit dans l'ordre : a0 -> a1 -> ... -> a0"
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length"
+          },
+          "total_amount": {
+            "type": "number",
+            "title": "Total Amount",
+            "description": "Somme des montants cumulés sur les maillons du circuit"
+          },
+          "bottleneck_amount": {
+            "type": "number",
+            "title": "Bottleneck Amount",
+            "description": "Montant cumulé du maillon le plus faible"
+          },
+          "uniformity": {
+            "type": "number",
+            "title": "Uniformity",
+            "description": "min/max des montants des maillons ; proche de 1 = l'argent tourne à l'identique"
+          },
+          "tx_count": {
+            "type": "integer",
+            "title": "Tx Count"
+          },
+          "has_fraud_label": {
+            "type": "boolean",
+            "title": "Has Fraud Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "length",
+          "total_amount",
+          "bottleneck_amount",
+          "uniformity",
+          "tx_count",
+          "has_fraud_label"
+        ],
+        "title": "CycleOut"
+      },
+      "CyclesResponse": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "cycles": {
+            "items": {
+              "$ref": "#/components/schemas/CycleOut"
+            },
+            "type": "array",
+            "title": "Cycles"
+          },
+          "scan_capped": {
+            "type": "boolean",
+            "title": "Scan Capped",
+            "description": "true si la recherche a été interrompue (trop de circuits) : résultats partiels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "cycles",
+          "scan_capped"
+        ],
+        "title": "CyclesResponse"
+      },
+      "DismantleRequest": {
+        "properties": {
+          "k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "K",
+            "description": "Nombre de comptes à retirer",
+            "default": 5
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "degree",
+              "betweenness",
+              "risk"
+            ],
+            "title": "Strategy",
+            "default": "degree"
+          },
+          "seed_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed Account",
+            "description": "Compte dont on étudie la composante (défaut : la plus grande composante)"
+          },
+          "collapse_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Collapse Threshold",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "title": "DismantleRequest"
+      },
+      "DismantleResponse": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "initial_nodes": {
+            "type": "integer",
+            "title": "Initial Nodes"
+          },
+          "initial_largest_component": {
+            "type": "integer",
+            "title": "Initial Largest Component"
+          },
+          "final_largest_component": {
+            "type": "integer",
+            "title": "Final Largest Component"
+          },
+          "reduction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduction"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "collapsed",
+              "partial",
+              "resilient"
+            ],
+            "title": "Verdict"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/DismantleStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "initial_nodes",
+          "initial_largest_component",
+          "final_largest_component",
+          "reduction",
+          "verdict",
+          "steps"
+        ],
+        "title": "DismantleResponse"
+      },
+      "DismantleStep": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "removed": {
+            "type": "string",
+            "title": "Removed"
+          },
+          "largest_component": {
+            "type": "integer",
+            "title": "Largest Component"
+          },
+          "components": {
+            "type": "integer",
+            "title": "Components"
+          },
+          "nodes_remaining": {
+            "type": "integer",
+            "title": "Nodes Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "removed",
+          "largest_component",
+          "components",
+          "nodes_remaining"
+        ],
+        "title": "DismantleStep"
+      },
+      "GraphEdge": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "tx_count": {
+            "type": "integer",
+            "title": "Tx Count"
+          },
+          "total_amount": {
+            "type": "number",
+            "title": "Total Amount"
+          },
+          "fraud": {
+            "type": "boolean",
+            "title": "Fraud"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "tx_count",
+          "total_amount",
+          "fraud"
+        ],
+        "title": "GraphEdge"
+      },
+      "GraphNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "degree": {
+            "type": "integer",
+            "title": "Degree"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Score"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "known_fraud": {
+            "type": "boolean",
+            "title": "Known Fraud"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          },
+          "in_cycle": {
+            "type": "boolean",
+            "title": "In Cycle",
+            "description": "true si le compte est dans un circuit suspect"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "degree",
+          "risk_score",
+          "risk_level",
+          "known_fraud",
+          "blocked",
+          "in_cycle"
+        ],
+        "title": "GraphNode"
+      },
+      "GraphOut": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "true si le sous-graphe a été tronqué à `limit` nœuds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges",
+          "truncated"
+        ],
+        "title": "GraphOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "backend": {
+            "type": "string",
+            "title": "Backend",
+            "description": "memory ou neo4j"
+          },
+          "database_reachable": {
+            "type": "boolean",
+            "title": "Database Reachable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "backend",
+          "database_reachable"
+        ],
+        "title": "HealthOut"
+      },
+      "HubOut": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "in_degree": {
+            "type": "integer",
+            "title": "In Degree",
+            "description": "Nb de comptes distincts qui lui envoient de l'argent"
+          },
+          "out_degree": {
+            "type": "integer",
+            "title": "Out Degree",
+            "description": "Nb de comptes distincts auxquels il envoie de l'argent"
+          },
+          "degree": {
+            "type": "integer",
+            "title": "Degree"
+          },
+          "in_tx": {
+            "type": "integer",
+            "title": "In Tx"
+          },
+          "out_tx": {
+            "type": "integer",
+            "title": "Out Tx"
+          },
+          "in_amount": {
+            "type": "number",
+            "title": "In Amount"
+          },
+          "out_amount": {
+            "type": "number",
+            "title": "Out Amount"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "collector",
+              "distributor",
+              "relay"
+            ],
+            "title": "Pattern",
+            "description": "collector = collecte, distributor = redistribue, relay = les deux"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Score",
+            "description": "Score de risque 0..100 (null si compte bloqué)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "in_degree",
+          "out_degree",
+          "degree",
+          "in_tx",
+          "out_tx",
+          "in_amount",
+          "out_amount",
+          "blocked",
+          "pattern",
+          "risk_score"
+        ],
+        "title": "HubOut"
+      },
+      "IngestResponse": {
+        "properties": {
+          "transactions_loaded": {
+            "type": "integer",
+            "title": "Transactions Loaded"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transactions_loaded",
+          "stats"
+        ],
+        "title": "IngestResponse"
+      },
+      "LoadRequest": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename",
+            "description": "Nom de fichier dans le dossier DATA_DIR du serveur"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "paysim",
+              "generic"
+            ],
+            "title": "Format",
+            "default": "paysim"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "Ne charger que les N premières transactions"
+          },
+          "tx_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Types",
+            "description": "PaySim : filtrer sur ces types (ex : TRANSFER, CASH_OUT)"
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "description": "Vider la base avant de charger",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename"
+        ],
+        "title": "LoadRequest"
+      },
+      "NetworkMetrics": {
+        "properties": {
+          "nodes": {
+            "type": "integer",
+            "title": "Nodes"
+          },
+          "edges": {
+            "type": "integer",
+            "title": "Edges"
+          },
+          "components": {
+            "type": "integer",
+            "title": "Components",
+            "description": "Nombre de composantes connexes"
+          },
+          "largest_component": {
+            "type": "integer",
+            "title": "Largest Component",
+            "description": "Taille (en comptes) de la plus grande composante"
+          },
+          "cycles": {
+            "type": "integer",
+            "title": "Cycles"
+          },
+          "cycles_capped": {
+            "type": "boolean",
+            "title": "Cycles Capped"
+          },
+          "total_flow": {
+            "type": "number",
+            "title": "Total Flow"
+          },
+          "fraud_accounts": {
+            "type": "integer",
+            "title": "Fraud Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges",
+          "components",
+          "largest_component",
+          "cycles",
+          "cycles_capped",
+          "total_flow",
+          "fraud_accounts"
+        ],
+        "title": "NetworkMetrics"
+      },
+      "Reductions": {
+        "properties": {
+          "largest_component": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Component",
+            "description": "1 - après/avant ; 1 = totalement éclaté. null si non calculable"
+          },
+          "edges": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edges"
+          },
+          "cycles": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycles"
+          },
+          "total_flow": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Flow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "largest_component",
+          "edges",
+          "cycles",
+          "total_flow"
+        ],
+        "title": "Reductions"
+      },
+      "RiskOut": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Score de risque de 0 à 100"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Level"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "description": "Explications lisibles (à afficher à l'utilisateur)"
+          },
+          "components": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Components",
+            "description": "Détail du score par critère (0..1)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "score",
+          "level",
+          "reasons",
+          "components"
+        ],
+        "title": "RiskOut"
+      },
+      "Stats": {
+        "properties": {
+          "accounts": {
+            "type": "integer",
+            "title": "Accounts",
+            "description": "Nombre de comptes (sommets)"
+          },
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions",
+            "description": "Nombre de transactions chargées"
+          },
+          "fraud_accounts": {
+            "type": "integer",
+            "title": "Fraud Accounts",
+            "description": "Comptes liés à au moins une transaction étiquetée frauduleuse"
+          },
+          "blocked_accounts": {
+            "type": "integer",
+            "title": "Blocked Accounts",
+            "description": "Comptes actuellement bloqués"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "transactions",
+          "fraud_accounts",
+          "blocked_accounts"
+        ],
+        "title": "Stats"
+      },
+      "SyntheticRequest": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "default": 42
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "SyntheticRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
