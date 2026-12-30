@@ -1,0 +1,12 @@
+{
+  "ponctuel":   {"formats": ["ACH"], "repetitions_max": 2, "montant_min": 300, "montant_max": 50000, "degre_max": 50},
+  "boucle":     {"longueur_min": 4, "taille_max": 200},
+  "dispersion": {"nb_beneficiaires": 5},
+  "relais":     {"nb_intermediaires": 3},
+  "collecte":   {"nb_payeurs": 5},
+  "chaine":     {"taille_min": 6},
+  "hub":        {"percentile": 0.999, "echantillon": 1000},
+  "poids": {"boucle": 60, "source": 50, "beneficiaire": 50, "relais": 50, "chaine": 25,
+            "voisinage": 15, "petite_boucle": 10, "collecte": 10},
+  "seuils": {"moyen": 25, "suspect": 50, "critique": 75}
+}

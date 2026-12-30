@@ -1,0 +1,8 @@
+# Serveur de développement Vite
+FROM node:22-slim
+WORKDIR /app
+COPY package*.json .npmrc* ./
+RUN npm ci
+COPY . .
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
