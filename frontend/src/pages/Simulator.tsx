@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Ban, Plus, Undo2 } from 'lucide-react';
 import { errorMessage, routes, simulate } from '../api/client';
 import type { Hub, NetworkState, SimulationResult } from '../api/types';
 import { useApi } from '../api/useApi';
@@ -49,7 +48,7 @@ function AddLinkForm({ result, disabled, onAdd }: { result: SimulationResult; di
 
   return (
     <div className="mt-5">
-      <h2 className="section-title">Et si les fraudeurs recréent un lien ?</h2>
+      <h2 className="section-title">Réorganisation : ajouter un lien</h2>
       <div className="flex flex-wrap gap-2">
         {picker(source, setSource, 'De')}
         {picker(target, setTarget, 'Vers')}
@@ -62,7 +61,7 @@ function AddLinkForm({ result, disabled, onAdd }: { result: SimulationResult; di
             setTarget('');
           }}
         >
-          <Plus size={15} /> Ajouter
+          Ajouter
         </button>
       </div>
     </div>
@@ -117,7 +116,6 @@ function Simulation({ accountId, onSelect }: { accountId: string; onSelect: (id:
           setError(null);
         }}
       >
-        {neutralised ? <Undo2 size={15} /> : <Ban size={15} />}
         {neutralised ? 'Rétablir le compte' : 'Neutraliser le compte'}
       </button>
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
@@ -135,24 +133,26 @@ function Simulation({ accountId, onSelect }: { accountId: string; onSelect: (id:
         </section>
         <section className="card min-w-0 p-5 xl:col-span-2">
           <h2 className="section-title">Avant et après</h2>
-          <table className="table">
-            <thead>
-              <tr>
-                <th />
-                <th className="!text-right">Avant</th>
-                <th className="!text-right">Après</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map(([label, key, format]) => (
-                <tr key={key}>
-                  <td>{label}</td>
-                  <td className="!text-right tabular-nums">{format(result.avant[key])}</td>
-                  <td className="!text-right font-semibold tabular-nums">{neutralised ? format(result.apres[key]) : '…'}</td>
+          <div className="table-edge -mx-5 -mt-4">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th />
+                  <th className="!text-right">Avant</th>
+                  <th className="!text-right">Après</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ROWS.map(([label, key, format]) => (
+                  <tr key={key}>
+                    <td>{label}</td>
+                    <td className="!text-right tabular-nums">{format(result.avant[key])}</td>
+                    <td className="!text-right font-semibold tabular-nums">{neutralised ? format(result.apres[key]) : '…'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {neutralised && (
             <>
@@ -187,9 +187,9 @@ export default function Simulator() {
   const select = (id: string) => setParams({ compte: id });
 
   return (
-    <div className="animate-fadeIn">
+    <div>
       <PageHeader title="Simulateur de neutralisation">
-        Si on bloque ce compte, le réseau de fraude s’effondre-t-il ? La base n’est pas modifiée.
+        Effet du blocage d’un compte sur le réseau suspect. La base n’est pas modifiée.
       </PageHeader>
       {!hubs ? (
         <Status error={error} />

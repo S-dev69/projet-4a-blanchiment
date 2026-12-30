@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search as SearchIcon } from 'lucide-react';
 import { routes } from '../api/client';
 import type { AccountSummary } from '../api/types';
 import { useApi } from '../api/useApi';
@@ -27,9 +26,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (text: s
         aria-label="Identifiant ou nom du compte"
         autoFocus
       />
-      <button className="btn btn-primary">
-        <SearchIcon size={15} /> Rechercher
-      </button>
+      <button className="btn btn-primary">Rechercher</button>
     </form>
   );
 }
@@ -40,12 +37,20 @@ export default function Search() {
   const { data: accounts, error } = useApi<AccountSummary[]>(routes.search(query));
 
   return (
-    <div className="animate-fadeIn">
-      <PageHeader title="Recherche de compte">Par identifiant ou par nom, sans tenir compte des accents</PageHeader>
+    <div>
+      <PageHeader title="Recherche">Par identifiant ou nom de compte</PageHeader>
       <SearchForm key={query} initial={query} onSearch={(text) => setParams(text ? { q: text } : {})} />
-      <section className="card p-5">
-        {accounts ? <AccountTable accounts={accounts} /> : <Status error={error} />}
-        {accounts?.length === 50 && <p className="mt-3 text-xs text-muted">Seuls les 50 comptes les plus risqués sont affichés.</p>}
+      <section className="card table-edge overflow-hidden">
+        {accounts ? (
+          <AccountTable accounts={accounts} />
+        ) : (
+          <div className="px-5 pb-3">
+            <Status error={error} />
+          </div>
+        )}
+        {accounts?.length === 50 && (
+          <p className="border-t border-line px-5 py-2 text-xs text-muted">Seuls les 50 comptes les plus risqués sont affichés.</p>
+        )}
       </section>
     </div>
   );

@@ -37,13 +37,14 @@ export default function RobustnessChart({ points, metric, max, unit = '' }: Prop
         <Tooltip
           formatter={value}
           labelFormatter={(step) => `${step} des comptes retirés`}
-          contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
+          contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: 12 }}
           labelStyle={{ color: 'var(--text-primary)' }}
           itemStyle={{ color: 'var(--text-secondary)' }}
         />
         <Legend
           verticalAlign="top"
           align="left"
+          iconType="plainline"
           wrapperStyle={{ fontSize: 12, paddingBottom: 8 }}
           formatter={(label) => <span style={{ color: 'var(--text-secondary)' }}>{label}</span>}
         />
@@ -54,7 +55,7 @@ export default function RobustnessChart({ points, metric, max, unit = '' }: Prop
             name={label}
             stroke={color}
             strokeWidth={2}
-            dot={{ r: 4, fill: color, stroke: 'var(--bg-card)', strokeWidth: 2 }}
+            dot={{ r: 3.5, fill: color, stroke: 'var(--bg-card)', strokeWidth: 1.5 }}
             activeDot={{ r: 6 }}
             isAnimationActive={false}
           />

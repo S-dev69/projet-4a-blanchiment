@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FlaskConical } from 'lucide-react';
 import { routes, type SubgraphFilters } from '../api/client';
 import type { AccountDetail, Subgraph } from '../api/types';
 import { useApi } from '../api/useApi';
@@ -74,23 +73,25 @@ function Details({ account }: { account: AccountDetail }) {
 
   return (
     <section className="card p-5">
-      <h2 className="section-title">Pourquoi ce score</h2>
+      <h2 className="section-title">Facteurs de risque</h2>
       {account.facteurs_risque.length ? (
-        <ul className="mb-5 list-disc space-y-1 pl-5 text-sm">
+        <ul className="space-y-1.5 text-[13px]">
           {account.facteurs_risque.map((factor) => (
-            <li key={factor}>{factor}</li>
+            <li key={factor} className="border-l-2 border-line pl-2">
+              {factor}
+            </li>
           ))}
         </ul>
       ) : (
-        <p className="mb-5 text-sm text-muted">Aucun signal suspect.</p>
+        <p className="text-sm text-muted">Aucun signal suspect.</p>
       )}
 
       <h2 className="section-title">Informations</h2>
-      <dl className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="facts">
         {facts.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="break-words text-sm font-medium">{value}</dd>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>
@@ -100,9 +101,11 @@ function Details({ account }: { account: AccountDetail }) {
         {account.alertes.length === 20 && ' premières'})
       </h2>
       {account.alertes.length ? (
-        <ul className="max-h-48 list-disc space-y-1 overflow-y-auto break-words pl-5 text-sm">
+        <ul className="max-h-48 space-y-1.5 overflow-y-auto break-words text-[13px]">
           {account.alertes.map((alert) => (
-            <li key={alert.id}>{alert.description}</li>
+            <li key={alert.id} className="border-l-2 border-line pl-2">
+              {alert.description}
+            </li>
           ))}
         </ul>
       ) : (
@@ -116,7 +119,7 @@ function Transactions({ account }: { account: AccountDetail }) {
   return (
     <section className="card mt-4 p-5">
       <h2 className="section-title">Transactions récentes (100 au maximum)</h2>
-      <div className="max-h-96 overflow-auto">
+      <div className="table-edge table-sticky -mx-5 -mb-5 -mt-4 max-h-96 overflow-auto">
         <table className="table">
           <thead>
             <tr>
@@ -124,7 +127,7 @@ function Transactions({ account }: { account: AccountDetail }) {
               <th>Sens</th>
               <th>Moyen</th>
               <th>Autre compte</th>
-              <th>Score</th>
+              <th className="!text-right">Score</th>
               <th className="!text-right">Montant</th>
             </tr>
           </thead>
@@ -140,8 +143,8 @@ function Transactions({ account }: { account: AccountDetail }) {
                   </Link>{' '}
                   <span className="text-ink-2">{t.autre_nom}</span>
                 </td>
-                <td className="tabular-nums">{t.autre_score}</td>
-                <td className="whitespace-nowrap !text-right tabular-nums">{formatMoney(t.montant, t.devise)}</td>
+                <td className="!text-right">{t.autre_score}</td>
+                <td className="whitespace-nowrap !text-right">{formatMoney(t.montant, t.devise)}</td>
               </tr>
             ))}
           </tbody>
@@ -156,10 +159,10 @@ function AccountView({ id }: { id: string }) {
   if (!account) return <Status error={error} />;
 
   return (
-    <div className="animate-fadeIn">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h1 className="m-0 text-2xl font-extrabold">{account.nom}</h1>
+          <h1 className="m-0 text-xl font-semibold">{account.nom}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <span className="mono text-sm text-ink-2">{account.id}</span>
             <RiskBadge score={account.score_risque} level={account.niveau_risque} />
@@ -167,7 +170,7 @@ function AccountView({ id }: { id: string }) {
           </div>
         </div>
         <Link className="btn btn-primary" to={`/simulateur?compte=${account.id}`}>
-          <FlaskConical size={15} /> Simuler sa neutralisation
+          Simuler sa neutralisation
         </Link>
       </header>
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">

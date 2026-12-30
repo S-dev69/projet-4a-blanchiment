@@ -6,7 +6,7 @@ export default function NotFound() {
     <>
       <PageHeader title="Page introuvable" />
       <Link className="text-link" to="/">
-        Retour au dashboard
+        Retour au tableau de bord
       </Link>
     </>
   );

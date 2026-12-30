@@ -10,14 +10,14 @@ export default function Communities() {
   const { data: communities, error } = useApi<Community[]>(routes.communities);
 
   return (
-    <div className="animate-fadeIn">
-      <PageHeader title="Communautés détectées">
-        Groupes de comptes reliés par des virements ponctuels (algorithme de Louvain) et contenant au moins un suspect
+    <div>
+      <PageHeader title="Communautés">
+        Groupes de comptes liés par des virements ponctuels (Louvain), avec au moins un compte suspect
       </PageHeader>
       {!communities ? (
         <Status error={error} />
       ) : (
-        <section className="card overflow-x-auto p-5">
+        <section className="card table-edge overflow-x-auto">
           <table className="table">
             <thead>
               <tr>

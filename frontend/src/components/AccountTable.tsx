@@ -3,7 +3,7 @@ import type { AccountSummary } from '../api/types';
 import RiskBadge from './RiskBadge';
 
 export default function AccountTable({ accounts }: { accounts: AccountSummary[] }) {
-  if (!accounts.length) return <p className="py-4 text-sm text-muted">Aucun compte trouvé.</p>;
+  if (!accounts.length) return <p className="px-5 py-4 text-sm text-muted">Aucun compte trouvé.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="table">

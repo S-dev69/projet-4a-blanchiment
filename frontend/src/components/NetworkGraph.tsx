@@ -35,9 +35,11 @@ export default function NetworkGraph({ nodes, links, centers = [], removed = [],
   const [hover, setHover] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const { theme } = useTheme();
-  const ink = theme === 'dark' ? '#e2e8f0' : '#0f172a';
-  const paper = theme === 'dark' ? '#111827' : '#ffffff';
-  const edge = theme === 'dark' ? '#475569' : '#b6c2d2';
+  const dark = theme === 'dark';
+  const ink = dark ? '#e3ecee' : '#102428';
+  const paper = dark ? '#112225' : '#ffffff';
+  const edge = dark ? '#3c575e' : '#b4c3c8';
+  const newLink = dark ? '#5cb3c7' : '#1c6c80';
   const mounted = width > 0;
   const idleHint = window.matchMedia('(hover: none)').matches
     ? 'Écartez deux doigts pour zoomer'
@@ -93,7 +95,7 @@ export default function NetworkGraph({ nodes, links, centers = [], removed = [],
       const r = radius(n.id, scale);
       return { id: n.id, x0: (n.x ?? 0) - r, y0: (n.y ?? 0) - r, x1: (n.x ?? 0) + r, y1: (n.y ?? 0) + r };
     });
-    ctx.font = '11px Inter, sans-serif';
+    ctx.font = "11px 'IBM Plex Mono', monospace";
     const widths = new Map(data.nodes.map((n) => [n.id, ctx.measureText(n.id).width / scale]));
     for (const node of [...data.nodes].sort((a, b) => rank(b) - rank(a))) {
       const { id, x = 0, y = 0 } = node;
@@ -122,7 +124,7 @@ export default function NetworkGraph({ nodes, links, centers = [], removed = [],
 
   function drawAddedLinks(ctx: CanvasRenderingContext2D, scale: number) {
     const byId = new Map(data.nodes.map((n) => [n.id, n]));
-    ctx.strokeStyle = ctx.fillStyle = '#257de0';
+    ctx.strokeStyle = ctx.fillStyle = newLink;
     ctx.lineWidth = 2.5 / scale;
     for (const { source, cible } of added) {
       const a = byId.get(source);
@@ -151,7 +153,7 @@ export default function NetworkGraph({ nodes, links, centers = [], removed = [],
     <div>
       <div
         ref={frame}
-        className="overflow-hidden rounded-lg border border-line"
+        className="overflow-hidden rounded border border-line"
         role="img"
         aria-label={`Graphe de ${nodes.length} comptes et ${links.length} flux`}
       >

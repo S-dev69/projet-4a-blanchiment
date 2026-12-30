@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, Ban, Route } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { routes } from '../api/client';
 import type { Dataset, PathResult, RobustnessPoint } from '../api/types';
 import { useApi } from '../api/useApi';
@@ -33,7 +33,7 @@ function AlternativePaths() {
     <section className="card mt-4 p-5">
       <h2 className="section-title">Chemins alternatifs</h2>
       <p className="mb-3 text-sm text-ink-2">
-        Par où l’argent peut-il aller d’un compte à un autre ? Bloquez un intermédiaire pour voir s’il existe un autre chemin.
+        Trajet de l’argent entre deux comptes. Bloquez un intermédiaire pour chercher un autre chemin.
       </p>
       <form
         className="mb-3 flex flex-wrap gap-2"
@@ -46,9 +46,7 @@ function AlternativePaths() {
           placeholder="Compte de départ" aria-label="Compte de départ" />
         <input className="input min-w-0 flex-1 basis-48" required value={target} onChange={(e) => setTarget(e.target.value)}
           placeholder="Compte d’arrivée" aria-label="Compte d’arrivée" />
-        <button className="btn btn-primary">
-          <Route size={15} /> Chercher
-        </button>
+        <button className="btn btn-primary">Chercher</button>
       </form>
 
       {search && !result && <Status error={error} />}
@@ -82,7 +80,7 @@ function AlternativePaths() {
                 <RiskBadge score={account.score_risque} level={account.niveau_risque} />
                 {i > 0 && i < path.length - 1 && (
                   <button className="btn btn-ghost !py-1 text-xs" onClick={() => setSearch({ ...search, blocked: [...search.blocked, account.id] })}>
-                    <Ban size={13} /> Bloquer
+                    Bloquer
                   </button>
                 )}
               </div>
@@ -104,8 +102,8 @@ export default function Robustness() {
   const points = data.filter((p) => p.jeu === selected);
 
   return (
-    <div className="animate-fadeIn">
-      <PageHeader title="Robustesse du réseau">On retire de plus en plus de comptes et on regarde si le reste tient</PageHeader>
+    <div>
+      <PageHeader title="Robustesse du réseau">Effet du retrait progressif de comptes</PageHeader>
 
       {!points.length ? (
         <p className="notice">
@@ -146,32 +144,34 @@ export default function Robustness() {
       <AlternativePaths />
 
       {points.length > 0 && (
-        <section className="card mt-4 overflow-x-auto p-5">
+        <section className="card mt-4 p-5">
           <h2 className="section-title">Toutes les mesures</h2>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Méthode</th>
-                <th className="!text-right">Comptes retirés</th>
-                <th className="!text-right">Encore reliés</th>
-                <th className="!text-right">Morceaux</th>
-                <th className="!text-right">Stabilité</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.strategie + p.pourcentage}>
-                  <td>{STRATEGIES[p.strategie].label}</td>
-                  <td className="!text-right tabular-nums">
-                    {formatNumber(p.retires)} ({formatNumber(p.pourcentage)} %)
-                  </td>
-                  <td className="!text-right tabular-nums">{formatNumber(p.part_connectee)} %</td>
-                  <td className="!text-right tabular-nums">{formatNumber(p.morceaux)}</td>
-                  <td className="!text-right tabular-nums">{formatNumber(p.stabilite_communautes)}</td>
+          <div className="table-edge -mx-5 -mb-5 -mt-4 overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Méthode</th>
+                  <th className="!text-right">Comptes retirés</th>
+                  <th className="!text-right">Encore reliés</th>
+                  <th className="!text-right">Morceaux</th>
+                  <th className="!text-right">Stabilité</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.strategie + p.pourcentage}>
+                    <td>{STRATEGIES[p.strategie].label}</td>
+                    <td className="!text-right tabular-nums">
+                      {formatNumber(p.retires)} ({formatNumber(p.pourcentage)} %)
+                    </td>
+                    <td className="!text-right tabular-nums">{formatNumber(p.part_connectee)} %</td>
+                    <td className="!text-right tabular-nums">{formatNumber(p.morceaux)}</td>
+                    <td className="!text-right tabular-nums">{formatNumber(p.stabilite_communautes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </div>
