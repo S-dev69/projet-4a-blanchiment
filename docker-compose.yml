@@ -1,0 +1,76 @@
+# Seul fichier Docker Compose du projet.   docker compose up -d --build
+# Réglages facultatifs : copier .env.example en .env
+name: detection-blanchiment
+
+services:
+  neo4j:
+    build:
+      context: ./bd
+      target: neo4j                  # Neo4j 5.26 avec GDS et APOC
+    container_name: blanchiment-neo4j
+    restart: unless-stopped
+    ports:                           # accessibles seulement depuis ce PC
+      - "127.0.0.1:${NEO4J_PORT_HTTP:-7474}:7474"
+      - "127.0.0.1:${NEO4J_PORT_BOLT:-7687}:7687"
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:-blanchiment2026}"
+      NEO4J_server_memory_heap_initial__size: "${NEO4J_HEAP:-1G}"
+      NEO4J_server_memory_heap_max__size: "${NEO4J_HEAP:-1G}"
+      NEO4J_server_memory_pagecache_size: "${NEO4J_PAGECACHE:-512M}"
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*,apoc.*"
+    volumes:
+      - donnees_neo4j:/data
+    healthcheck:
+      # Pas de variable NEO4J_PASSWORD ici : l'image la prendrait pour un réglage de Neo4j
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN gds.version()' || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 60s
+
+  # Charge et analyse les données au premier démarrage, puis s'arrête (normal qu'il soit "exited (0)")
+  bd-init:
+    build:
+      context: ./bd
+      target: init
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    environment: &connexion
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: "${NEO4J_PASSWORD:-blanchiment2026}"
+      NEO4J_DATABASE: neo4j
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      bd-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    environment:
+      <<: *connexion
+      GRAPH_BACKEND: "${GRAPH_BACKEND:-neo4j}"
+      RISK_SCORER: "${RISK_SCORER:-app.services.risk:HeuristicRiskScorer}"
+      CORS_ORIGINS: "http://localhost:${FRONTEND_PORT:-5173},http://127.0.0.1:${FRONTEND_PORT:-5173}"
+    volumes:
+      - ./backend/data:/app/data
+      - ./ai:/app/ai:ro              # permet RISK_SCORER=ai.mon_module:MaClasse
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: "http://localhost:${BACKEND_PORT:-8000}/api"
+    volumes:                         # modifications visibles sans reconstruire
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+
+volumes:
+  donnees_neo4j:

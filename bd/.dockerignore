@@ -1,0 +1,8 @@
+.venv
+**/__pycache__
+.env
+plugins
+donnees_brutes
+donnees_completes
+donnees/*.csv
+!donnees/robustesse_complet.csv

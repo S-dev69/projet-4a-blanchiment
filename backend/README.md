@@ -26,10 +26,11 @@ Swagger : <http://localhost:8000/docs>
 ## Avec Neo4j
 
 ```bash
-docker compose up -d neo4j        # Neo4j sur bolt://localhost:7687, UI http://localhost:7474 (neo4j / password)
-# dans .env : GRAPH_BACKEND=neo4j
+docker compose up -d neo4j        # Neo4j sur bolt://localhost:7687, UI http://localhost:7474 (neo4j / blanchiment2026)
+# dans .env : GRAPH_BACKEND=neo4j et NEO4J_PASSWORD=blanchiment2026
 uvicorn app.main:app --reload --port 8000
 ```
+Le `docker-compose.yml` est à la racine du projet.
 (`docker compose up` lance aussi l'API dans un conteneur, déjà configurée pour Neo4j.)
 
 ### Charger un vrai jeu de données
@@ -81,7 +82,7 @@ backend/
 ├── tests/                 # pytest (21 tests, sans Neo4j)
 ├── docs/                  # API.md (guide frontend), openapi.json
 ├── data/                  # CSV (exemple synthétique fourni)
-├── docker-compose.yml · Dockerfile · requirements*.txt · .env.example
+├── Dockerfile · requirements*.txt · .env.example
 ```
 
 **Principe.** Un `GraphRepository` (mémoire ou Neo4j) stocke les transactions et fournit un graphe **agrégé**
