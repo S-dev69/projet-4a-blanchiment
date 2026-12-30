@@ -1,75 +1,34 @@
-# React + TypeScript + Vite
+# Front : détection de blanchiment
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface React + TypeScript + Tailwind du projet tutoré. Elle lit les données de l'API décrite dans [API.md](API.md).
 
-Currently, two official plugins are available:
+## Lancer
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Node.js 20.19 ou plus récent.
 
 ```
+npm install
+npm run dev        # :5173, backend requis sur :8000
+npm run dev:mock   # sans backend, données d'exemple
+```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Le serveur de développement transmet `/api/...` au backend (`http://127.0.0.1:8000`). Autre adresse :
+variable d'environnement `API_URL`. Si le backend tourne sous Windows et le front sous WSL, `127.0.0.1`
+ne désigne pas la même machine : lancer les deux du même côté.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Vérifier avant de pousser
 
 ```
+npm run lint
+npm run build
+```
+
+## Organisation (`src/`)
+
+| Dossier | Contenu |
+|---|---|
+| `api/` | types du contrat, appels à l'API, données du mode démo |
+| `pages/` | Dashboard, Recherche, Compte, Communautés, Robustesse, Simulateur |
+| `components/` | graphe, courbes, tableaux, mise en page |
+| `context/` | thème clair ou sombre |
+| `lib/` | formats et libellés |
